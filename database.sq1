@@ -1,0 +1,334 @@
+
+-- 1. Create DB
+CREATE DATABASE IF NOT EXISTS quiz_portal
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE quiz_portal;
+
+-- 2. Drop tables in FK-safe order
+DROP TABLE IF EXISTS results;
+DROP TABLE IF EXISTS questions;
+DROP TABLE IF EXISTS users;
+
+-- 3. Users table
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  first_name   VARCHAR(50) NOT NULL,
+  middle_name  VARCHAR(50) NULL,
+  last_name    VARCHAR(50) NULL,
+  username     VARCHAR(50) NOT NULL UNIQUE,
+
+  -- store as INT (leading zeros not stored)
+  dob INT UNSIGNED NOT NULL,
+  pwd INT UNSIGNED NOT NULL,
+
+  -- 8-digit pretty display (e.g., 04072005)
+  dob_display CHAR(8) AS (LPAD(dob, 8, '0')) STORED,
+  pwd_display CHAR(8) AS (LPAD(pwd, 8, '0')) STORED,
+
+  -- enforce rule: password == DOB
+  CONSTRAINT ck_pwd_equals_dob CHECK (pwd = dob),
+
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. Questions table (NO seed inserts)
+CREATE TABLE questions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  subject ENUM('Maths','English','Science','C++','GK') NOT NULL,
+  question  TEXT NOT NULL,
+  option_a  VARCHAR(255) NOT NULL,
+  option_b  VARCHAR(255) NOT NULL,
+  option_c  VARCHAR(255) NOT NULL,
+  option_d  VARCHAR(255) NOT NULL,
+  correct   ENUM('A','B','C','D') NOT NULL,
+  INDEX idx_subject (subject)
+);
+
+-- 5. Results table
+CREATE TABLE results (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id   INT NOT NULL,
+  test_type ENUM('small','medium','high','full') NOT NULL,
+  total     INT NOT NULL,
+  correct   INT NOT NULL,
+  wrong     INT NOT NULL,
+  percentage DECIMAL(5,2) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  INDEX idx_results_user_created (user_id, created_at),
+  CONSTRAINT fk_results_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 6. Pretty VIEW: user_id ki jagah username dikhane ke liye
+CREATE OR REPLACE VIEW show_result AS
+SELECT
+  r.id,
+  u.username AS username,
+  r.test_type,
+  r.total,
+  r.correct,
+  r.wrong,
+  r.percentage,
+  r.created_at
+FROM results r
+JOIN users u ON u.id = r.user_id
+ORDER BY r.id;
+
+
+
+-- ================== SEED 200 QUESTIONS ==================
+-- Maths (40)
+INSERT INTO questions (subject, question, option_a, option_b, option_c, option_d, correct) VALUES
+('Maths','What is 2 + 2?','3','4','5','6','B'),
+('Maths','What is 10 / 2?','3','4','5','6','C'),
+('Maths','Square of 5 is','10','20','25','15','C'),
+('Maths','Cube of 3 is','9','27','6','12','B'),
+('Maths','Simplify: 8 + 2 × 3','14','10','20','18','A'),
+('Maths','What is 12% of 200?','22','20','24','26','C'),
+('Maths','The value of π is approximately','2.14','3.14','3.41','2.41','B'),
+('Maths','Derivative of x² is','x','2x','x²','2','B'),
+('Maths','Integral of 1/x is','x','x²','ln(x)','1/x','C'),
+('Maths','Area of circle formula is','πr²','2πr','πd','r²','A'),
+('Maths','Solve: 5x = 25, x = ?','5','10','15','2','A'),
+('Maths','(a+b)² = ?','a²+b²','a²+2ab+b²','2a+2b','a+b²','B'),
+('Maths','1000 millimeters = ? meters','0.1','1','10','100','B'),
+('Maths','Value of sin(90°)','0','1','-1','∞','B'),
+('Maths','If 3x = 9 then x = ?','2','3','9','27','B'),
+('Maths','What is log10(100)?','1','2','10','100','B'),
+('Maths','What is 7²?','14','49','21','56','B'),
+('Maths','Find mean of 10,20,30','20','30','15','25','A'),
+('Maths','Perimeter of a square with side 4','8','12','16','20','C'),
+('Maths','Simplify: (3+2)²','9','10','25','20','C'),
+('Maths','tan(45°) = ?','0','1','∞','0.5','B'),
+('Maths','sin(0°) = ?','0','1','∞','-1','A'),
+('Maths','cos(0°) = ?','0','1','∞','-1','B'),
+('Maths','The solution of x+5=9','3','4','5','6','B'),
+('Maths','The area of rectangle is','l+b','2(l+b)','l×b','b/l','C'),
+('Maths','What is 50% of 80?','40','50','60','70','A'),
+('Maths','Value of 5³','15','25','125','225','C'),
+('Maths','If x=2, then 3x²+4 = ?','12','16','18','20','B'),
+('Maths','12 × 12 = ?','124','122','144','164','C'),
+('Maths','Find median of 2,4,6','2','4','6','5','B'),
+('Maths','Simplify: √49','5','6','7','8','C'),
+('Maths','Simplify: |−8|','8','-8','0','4','A'),
+('Maths','Derivative of sin(x)','cos(x)','-cos(x)','sin(x)','tan(x)','A'),
+('Maths','Derivative of cos(x)','cos(x)','-sin(x)','sin(x)','tan(x)','B'),
+('Maths','Value of cot(45°)','0','1','∞','-1','B'),
+('Maths','Angle in right triangle sum = ?','180°','90°','60°','270°','A'),
+('Maths','Formula for simple interest','P×R×T/100','P+R+T','P×T/R','P/T','A'),
+('Maths','Value of 0!','0','1','2','undefined','B'),
+('Maths','Convert 1/2 to decimal','0.25','0.5','0.75','1','B'),
+('Maths','If f(x) = x² + 3x + 2, then f''(2) = ?','5','7','9','11','B');
+
+-- English (40)
+INSERT INTO questions (subject, question, option_a, option_b, option_c, option_d, correct) VALUES
+('English','Choose the correct spelling','Recieve','Receive','Receeve','Receve','B'),
+('English','Opposite of "Hot"','Warm','Cold','Cool','Fire','B'),
+('English','Synonym of "Big"','Tiny','Huge','Small','Weak','B'),
+('English','Fill in the blank: He ___ to school daily.','go','goes','gone','going','B'),
+('English','Plural of "Child" is','Childs','Children','Childes','Childrens','B'),
+('English','"She is eating" is in which tense?','Present Continuous','Past Simple','Future','Present Perfect','A'),
+('English','Choose the correct article: ___ apple','A','An','The','No article','B'),
+('English','Past tense of "Run"','Run','Runned','Ran','Running','C'),
+('English','Opposite of "Happy"','Sad','Glad','Joy','Pleased','A'),
+('English','"Fast" synonym is','Quick','Slow','Lazy','Stop','A'),
+('English','Choose the correctly punctuated sentence','“its raining today”','“It’s raining today.”','“Its’ raining today.”','“Its raining today.”','B'),
+('English','Identify the figure of speech: "The world is a stage."','Metaphor','Simile','Personification','Irony','A'),
+('English','Correct form: He ___ a book','read','reads','reading','readed','B'),
+('English','Which is a noun?','Run','Eat','Chair','Quickly','C'),
+('English','Find adjective: The sky is blue.','sky','blue','is','the','B'),
+('English','Find verb: She dances well.','She','dances','well','none','B'),
+('English','Plural of "Mouse"','Mouses','Mices','Mice','Mouse','C'),
+('English','Opposite of "Tall"','Long','Short','Tiny','Small','B'),
+('English','Past tense of "Write"','Wrote','Written','Write','Writing','A'),
+('English','Synonym of "Easy"','Hard','Difficult','Simple','Tough','C'),
+('English','Which is an adverb?','Quickly','Run','Book','Blue','A'),
+('English','Identify pronoun: She is smart.','She','Smart','is','None','A'),
+('English','Synonym of "Begin"','End','Start','Finish','Stop','B'),
+('English','Opposite of "Old"','Young','New','Ancient','Fresh','A'),
+('English','Find preposition: The cat is on the table.','cat','is','on','table','C'),
+('English','"A group of lions" is called?','Team','Herd','Pride','Pack','C'),
+('English','Find conjunction: Ram and Sita','Ram','Sita','and','None','C'),
+('English','Which is a proper noun?','city','dog','India','river','C'),
+('English','Find interjection: Wow! It’s beautiful.','Wow','beautiful','It’s','None','A'),
+('English','Opposite of "Beautiful"','Ugly','Pretty','Lovely','Charming','A'),
+('English','Past tense of "Eat"','Eated','Ate','Eating','Eat','B'),
+('English','Plural of "Foot"','Feets','Foots','Feet','Foot','C'),
+('English','"Quickly" is an example of','Adverb','Adjective','Noun','Verb','A'),
+('English','Choose correct: She ___ done it.','have','has','had','having','B'),
+('English','Fill in blank: The sun ___ in the east.','rise','rises','rised','rising','B'),
+('English','Choose correct word: They ___ here yesterday.','are','were','is','was','B'),
+('English','Antonym of "Always"','Never','Seldom','Often','Ever','A'),
+('English','Find verb: Birds fly.','Birds','fly','none','both','B'),
+('English','Synonym of "Buy"','Sell','Purchase','Pay','Exchange','B'),
+('English','Plural of "Tooth"','Tooths','Teeth','Tooth','Teeths','B');
+
+-- Science (40)
+INSERT INTO questions (subject, question, option_a, option_b, option_c, option_d, correct) VALUES
+('Science','Water freezes at what temperature?','0°C','100°C','50°C','32°C','A'),
+('Science','The powerhouse of the cell is','Nucleus','Mitochondria','Ribosome','Cytoplasm','B'),
+('Science','Plants prepare food by','Respiration','Photosynthesis','Transpiration','Osmosis','B'),
+('Science','The largest planet in the solar system','Earth','Mars','Jupiter','Saturn','C'),
+('Science','Which gas do humans exhale?','Oxygen','Carbon dioxide','Nitrogen','Hydrogen','B'),
+('Science','The center of an atom is called','Nucleus','Electron','Proton','Neutron','A'),
+('Science','Which organ purifies blood?','Heart','Liver','Kidney','Lungs','C'),
+('Science','Which part of plant conducts photosynthesis?','Root','Stem','Leaf','Flower','C'),
+('Science','Sound cannot travel through','Air','Water','Vacuum','Metal','C'),
+('Science','Which metal is liquid at room temperature?','Mercury','Iron','Silver','Gold','A'),
+('Science','Human blood has how many types?','2','3','4','5','C'),
+('Science','Oxygen is produced during','Photosynthesis','Respiration','Combustion','Evaporation','A'),
+('Science','H2O is the chemical formula of','Oxygen','Hydrogen','Water','Carbon dioxide','C'),
+('Science','Which vitamin is produced in sunlight?','A','B','C','D','D'),
+('Science','The force required to keep an object moving at constant velocity is','Equal to its mass','Zero','Proportional to its velocity','Infinite','B'),
+('Science','Earth revolves around the','Moon','Sun','Mars','Venus','B'),
+('Science','Which gas is needed for burning?','Oxygen','Hydrogen','Nitrogen','Carbon dioxide','A'),
+('Science','Which is the largest organ in the human body?','Liver','Skin','Heart','Brain','B'),
+('Science','Which instrument measures temperature?','Barometer','Thermometer','Hygrometer','Altimeter','B'),
+('Science','Which planet is known as the Red Planet?','Earth','Mars','Jupiter','Venus','B'),
+('Science','How many bones in an adult human body?','106','206','306','406','B'),
+('Science','Boiling point of water?','50°C','100°C','150°C','200°C','B'),
+('Science','Which gas is used by plants in photosynthesis?','Oxygen','Carbon dioxide','Nitrogen','Hydrogen','B'),
+('Science','Which organ pumps blood?','Brain','Heart','Lungs','Kidney','B'),
+('Science','Which element is necessary for respiration?','Nitrogen','Oxygen','Hydrogen','Carbon','B'),
+('Science','Earth is tilted by how many degrees?','23.5°','30°','45°','60°','A'),
+('Science','Which vitamin helps in blood clotting?','A','B','C','K','D'),
+('Science','The sun is a','Planet','Star','Satellite','Asteroid','B'),
+('Science','Which organ helps in digestion of food?','Lungs','Heart','Stomach','Brain','C'),
+('Science','Which gas makes soda fizzy?','Oxygen','Nitrogen','Carbon dioxide','Hydrogen','C'),
+('Science','The process of water vapor becoming liquid is','Evaporation','Condensation','Sublimation','Melting','B'),
+('Science','Force that pulls objects to Earth is','Magnetism','Friction','Gravity','Thrust','C'),
+('Science','The smallest unit of life is','Tissue','Organ','Cell','Nucleus','C'),
+('Science','Which blood group is universal donor?','A','B','AB','O','D'),
+('Science','The main source of energy for Earth is','Sun','Moon','Wind','Water','A'),
+('Science','Which part of eye controls light entry?','Retina','Pupil','Cornea','Lens','B'),
+('Science','Which organ controls the body?','Heart','Brain','Kidney','Liver','B'),
+('Science','Sound is measured in','Meters','Joules','Decibels','Watts','C'),
+('Science','Which gas is most abundant in air?','Oxygen','Nitrogen','Carbon dioxide','Hydrogen','B'),
+('Science','Who discovered gravity?','Newton','Einstein','Edison','Darwin','A');
+
+-- C++ (40)
+INSERT INTO questions (subject, question, option_a, option_b, option_c, option_d, correct) VALUES
+
+('C++','C++ was developed by','Bjarne Stroustrup','Dennis Ritchie','James Gosling','Guido van Rossum','A'),
+
+('C++','Which of the following is a valid C++ comment?','Single line comment','Double slash comment','Both types of comments','None','C'),
+
+('C++','Which operator is used for input in C++?','Extraction operator','Insertion operator','Arrow operator','Less than operator','A'),
+
+('C++','Which operator is used for output in C++?','Extraction operator','Insertion operator','Arrow operator','Less than operator','B'),
+
+('C++','Which concept allows a base class pointer to call derived class functions?','Encapsulation','Abstraction','Polymorphism','Inheritance','C'),
+
+('C++','What is the file extension of C++ source files?','Java file','Python file','CPP file','Executable file','C'),
+
+('C++','Which header file is used for input output operations?','Math library','Iostream library','Standard IO library','Standard library','B'),
+
+('C++','Which function is the entry point of a C++ program?','start function','main function','program function','init function','B'),
+
+('C++','How to print text in C++?','Using cout','Using printf','Using display','Using output','A'),
+
+('C++','Which keyword defines a class in C++?','object','define','class','struct','C'),
+
+('C++','Which keyword is used to create object dynamically?','int','new','malloc','alloc','B'),
+
+('C++','Which symbol is used to access members of an object?','Dot operator','Arrow operator','Hash operator','At operator','A'),
+
+('C++','Which operator is used to access members using pointer?','Arrow operator','Dot operator','Address operator','Reference operator','A'),
+
+('C++','Which of the following is a loop structure?','If statement','For loop','Switch statement','Case statement','B'),
+
+('C++','What is the output of expression: 2 + 3 multiplied by 4?','20','14','12','24','B'),
+
+('C++','Which keyword defines inheritance in C++?','Extend','Inherits','Public','Protected','C'),
+
+('C++','Which function is used to allocate memory dynamically?','Malloc','New','Calloc','Realloc','B'),
+
+('C++','Which function is used to release memory?','Delete','Free','Remove','Clear','A'),
+
+('C++','Constructor is a function that','Initializes objects','Deletes objects','Creates files','None','A'),
+
+('C++','Destructor starts with which symbol?','Tilde symbol','Hash symbol','Exclamation symbol','At symbol','A'),
+
+('C++','C++ supports which programming paradigm?','Procedure oriented','Object oriented','Both','None','C'),
+
+('C++','Which is not a valid data type in C++?','Integer','Float','Real','Character','C'),
+
+('C++','Default access specifier of a class is','Public','Private','Protected','None','B'),
+
+('C++','Overloading means','Same name different parameters','Different name same parameters','Same name same parameters','None','A'),
+
+('C++','Polymorphism means','Many forms','One form','No form','None','A'),
+
+('C++','Which keyword is used for constant variable?','Static','Const','Final','Define','B'),
+
+('C++','Which function is used to read a single character?','Cin','Get character','Get','Get line','B'),
+
+('C++','Inline functions are expanded','At runtime','At compile time','Never','Manually','B'),
+
+('C++','Which of these are logical operators?','Logical AND OR NOT','Bitwise operators','Keyword operators','None','A'),
+
+('C++','Which of these is not a loop?','For','While','Switch','Do while','C'),
+
+('C++','Which keyword is used to exit a loop?','Exit','Break','Continue','Stop','B'),
+
+('C++','What does declaration int p mean?','p is integer','p is pointer to integer','Integer pointer','Both B and C','D'),
+
+('C++','Reference variable uses which symbol?','At symbol','Ampersand symbol','Percent symbol','Dollar symbol','B'),
+
+('C++','Array index starts from which number?','Zero','One','Minus one','Depends','A'),
+
+('C++','Which operator allows stream insertion and extraction?','Bitwise operator','Stream operator','Logical operator','Relational operator','B'),
+
+('C++','Which library is used for string handling in C++?','String library','CString library','Character library','IO library','A'),
+
+('C++','STL stands for','Standard Template Library','System Type Library','Source Template Library','None','A'),
+
+('C++','Which function terminates a program?','Stop function','End function','Exit function','Terminate function','C'),
+
+('C++','Which function reads a full line from user input?','Get line','Get character','Cin operator','File read','A'),
+
+('C++','Which concept allows reusing code?','Abstraction','Encapsulation','Inheritance','Overloading','C');
+
+-- GK (40)
+INSERT INTO questions (subject, question, option_a, option_b, option_c, option_d, correct) VALUES
+('GK','Capital of India?','Delhi','Mumbai','Chennai','Kolkata','A'),
+('GK','Who created Azad Hind Fauj?','Nehru','Gandhi','Patel','Bose','D'),
+('GK','National animal of India?','Lion','Tiger','Elephant','Peacock','B'),
+('GK','National bird of India?','Crow','Parrot','Peacock','Pigeon','C'),
+('GK','National flower of India?','Rose','Lotus','Lily','Tulip','B'),
+('GK','Who wrote the National Anthem?','Tagore','Premchand','Nehru','Gandhi','A'),
+('GK','Currency of Japan?','Dollar','Euro','Yen','Won','C'),
+('GK','World’s largest ocean?','Atlantic','Indian','Pacific','Arctic','C'),
+('GK','Who invented telephone?','Newton','Edison','Bell','Marconi','C'),
+('GK','Who discovered gravity?','Einstein','Newton','Faraday','Darwin','B'),
+('GK','Taj Mahal is in','Agra','Delhi','Jaipur','Lucknow','A'),
+('GK','Highest mountain in the world?','K2','Kangchenjunga','Everest','Makalu','C'),
+('GK','Who was first PM of India?','Nehru','Gandhi','Patel','Ambedkar','A'),
+('GK','National game of India?','Cricket','Hockey','Football','Kabaddi','B'),
+('GK','Largest continent?','Asia','Africa','Europe','America','A'),
+('GK','Smallest continent?','Australia','Europe','Africa','Asia','A'),
+('GK','National tree of India?','Banyan','Mango','Neem','Peepal','A'),
+('GK','National fruit of India?','Apple','Banana','Mango','Orange','C'),
+('GK','First President of India?','Rajendra Prasad','Zakir Hussain','V.V. Giri','S. Radhakrishnan','A'),
+('GK','Largest desert?','Sahara','Thar','Gobi','Atacama','A'),
+('GK','Where is Statue of Liberty?','India','USA','France','England','B'),
+('GK','Who discovered electricity?','Edison','Benjamin Franklin','Newton','Tesla','B'),
+('GK','Which is world’s longest river?','Nile','Amazon','Ganga','Yangtze','A'),
+('GK','Who invented computer?','Charles Babbage','Alan Turing','Bill Gates','Steve Jobs','A'),
+('GK','Which country gifted Statue of Liberty?','France','Germany','India','Canada','A'),
+('GK','Largest planet in solar system?','Earth','Saturn','Jupiter','Neptune','C'),
+('GK','Fastest animal?','Lion','Horse','Cheetah','Leopard','C'),
+('GK','Which is the cleanest city in India (2024)?','Delhi','Indore','Surat','Jaipur','B'),
+('GK','National river of India?','Yamuna','Ganga','Brahmaputra','Godavari','B'),
+('GK','Which is the first month of the year?','December','January','March','April','B'),
+('GK','Total states in India (2025)?','28','29','30','31','A'),
+('GK','Who wrote Ramayana?','Vyasa','Tulsidas','Valmiki','Kabir','C'),
+('GK','World Environment Day is on','June 5','April 22','July 11','May 31','A'),
+('GK','Who was first woman PM of India?','Sonia Gandhi','Pratibha Patil','Indira Gandhi','Sarojini Naidu','C'),
+('GK','What is H2O?','Oxygen','Hydrogen','Water','Acid','C'),
+('GK','Largest democracy in the world?','USA','India','China','UK','B'),
+('GK','Who discovered penicillin?','Darwin','Fleming','Einstein','Pasteur','B'),
+('GK','Which festival is called Festival of Lights?','Diwali','Holi','Eid','Navratri','A'),
+('GK','Indian currency is called','Dollar','Rupee','Yen','Euro','B'),
+('GK','Which city is known as Pink City?','Delhi','Jaipur','Agra','Surat','B');
